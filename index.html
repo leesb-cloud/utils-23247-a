@@ -13,7 +13,7 @@
 
     .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
     button { padding: 8px 12px; cursor: pointer; }
-    input[type="text"] { padding: 8px 10px; min-width: 220px; }
+    input[type="text"], input[type="password"] { padding: 8px 10px; min-width: 220px; }
 
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
@@ -75,357 +75,381 @@
 </head>
 
 <body>
-   <!-- 🔐 로그인 화면 -->
+  <!-- 🔐 로그인 화면 -->
   <div id="loginScreen" class="panel" style="margin-top: 24px; max-width: 520px; margin-left:auto; margin-right:auto;">
     <h2 style="margin:0 0 10px;">비밀번호를 입력하세요</h2>
-      <input type="password" id="pwInput" placeholder="비밀번호" />
-      <button id="pwBtn">입장</button>
-    </div>
+    <input type="password" id="pwInput" placeholder="비밀번호" />
+    <button id="pwBtn">입장</button>
     <div id="pwMsg" class="hint" style="color:#c00; margin-top:10px;"></div>
   </div>
 
   <!-- 🔧 실제 앱 화면 (처음엔 숨김) -->
   <div id="app" class="hidden">
 
-  <h1>TXT 파일 합치기</h1>
-  <div class="hint">파일 선택 또는 드래그&드롭으로 추가 → 목록 드래그로 순서 변경 → 체크해서 삭제 → 미리보기 → 다운로드</div>
+    <h1>TXT 파일 합치기</h1>
+    <div class="hint">파일 선택 또는 드래그&드롭으로 추가 → 목록 드래그로 순서 변경 → 체크해서 삭제 → 미리보기 → 다운로드</div>
 
-  <div id="dropzone" class="dropzone" style="margin-top: 12px;">
-    <div>
-      <strong>여기에 .txt 파일을 드래그</strong><br>
-      <span class="small">또는 아래 파일 선택 후 “선택 파일 추가”를 누르기</span>
+    <div id="dropzone" class="dropzone" style="margin-top: 12px;">
+      <div>
+        <strong>여기에 .txt 파일을 드래그</strong><br>
+        <span class="small">또는 아래 파일 선택 후 “선택 파일 추가”를 누르기</span>
+      </div>
+      <div class="small">.txt만 지원</div>
     </div>
-    <div class="small">.txt만 지원</div>
-  </div>
 
-  <div class="row">
-    <input type="file" id="files" multiple accept=".txt" />
-    <button id="addBtn">선택 파일 추가</button>
+    <div class="row">
+      <input type="file" id="files" multiple accept=".txt" />
+      <button id="addBtn">선택 파일 추가</button>
 
-    <span class="spacer"></span>
+      <span class="spacer"></span>
 
-    <button id="selectAllBtn">전체 선택</button>
-    <button id="clearSelBtn">선택 해제</button>
-    <button id="deleteBtn">선택 삭제</button>
-  </div>
-
-  <div class="row">
-    <button id="previewBtn">미리보기 갱신</button>
-    <button id="mergeBtn">합치고 다운로드</button>
-    <div class="subrow">
-      <span class="label">다운로드 파일명:</span>
-      <input id="outName" type="text" value="merged.txt" placeholder="예: merged.txt" />
-      <span class="hint" style="margin:0;">(.txt 자동 보정)</span>
+      <button id="selectAllBtn">전체 선택</button>
+      <button id="clearSelBtn">선택 해제</button>
+      <button id="deleteBtn">선택 삭제</button>
     </div>
-  </div>
 
-  <div class="grid">
-    <section class="panel">
-      <h2>파일 목록 (드래그로 순서 변경)</h2>
-      <ul id="fileList"></ul>
-    </section>
+    <div class="row">
+      <button id="previewBtn">미리보기 갱신</button>
+      <button id="mergeBtn">합치고 다운로드</button>
+      <div class="subrow">
+        <span class="label">다운로드 파일명:</span>
+        <input id="outName" type="text" value="merged.txt" placeholder="예: merged.txt" />
+        <span class="hint" style="margin:0;">(.txt 자동 보정)</span>
 
-    <section class="panel">
-      <h2>미리보기</h2>
-      <pre id="preview">(아직 없음)</pre>
-    </section>
-  </div>
+        <!-- ✅ 추가 옵션 -->
+        <label class="label" style="display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="prefixTitleChk">
+          각 파일 앞에 파일명 넣기
+        </label>
+      </div>
+    </div>
 
-  <div class="panel" style="margin-top: 12px;">
-    <h2>상태</h2>
-    <div id="status" class="status">준비됨</div>
-  </div>
+    <div class="grid">
+      <section class="panel">
+        <h2>파일 목록 (드래그로 순서 변경)</h2>
+        <ul id="fileList"></ul>
+      </section>
 
-  <script>
-  const PASSWORD = "1234";
+      <section class="panel">
+        <h2>미리보기</h2>
+        <pre id="preview">(아직 없음)</pre>
+      </section>
+    </div>
 
-  function unlock() {
-    const input = document.getElementById("pwInput").value;
-    const msg = document.getElementById("pwMsg");
+    <div class="panel" style="margin-top: 12px;">
+      <h2>상태</h2>
+      <div id="status" class="status">준비됨</div>
+    </div>
 
-    if (input === PASSWORD) {
-      document.getElementById("loginScreen").classList.add("hidden");
-      document.getElementById("app").classList.remove("hidden");
-      msg.textContent = "";
-    } else {
-      msg.textContent = "비밀번호가 틀렸습니다.";
-    }
-  }
+    <script>
+      const PASSWORD = "1234";
 
-  // 버튼/엔터키 연결
-  window.addEventListener("DOMContentLoaded", () => {
-    const btn = document.getElementById("pwBtn");
-    const inp = document.getElementById("pwInput");
-    if (btn) btn.addEventListener("click", unlock);
-    if (inp) inp.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") unlock();
-    });
-  });
+      function unlock() {
+        const input = document.getElementById("pwInput").value;
+        const msg = document.getElementById("pwMsg");
 
-    const fileInput = document.getElementById("files");
-    const fileListEl = document.getElementById("fileList");
-    const previewEl = document.getElementById("preview");
-    const statusEl = document.getElementById("status");
+        if (input === PASSWORD) {
+          document.getElementById("loginScreen").classList.add("hidden");
+          document.getElementById("app").classList.remove("hidden");
+          msg.textContent = "";
+        } else {
+          msg.textContent = "비밀번호가 틀렸습니다.";
+        }
+      }
 
-    const previewBtn = document.getElementById("previewBtn");
-    const mergeBtn = document.getElementById("mergeBtn");
-    const addBtn = document.getElementById("addBtn");
-
-    const selectAllBtn = document.getElementById("selectAllBtn");
-    const clearSelBtn = document.getElementById("clearSelBtn");
-    const deleteBtn = document.getElementById("deleteBtn");
-
-    const dropzone = document.getElementById("dropzone");
-    const outNameEl = document.getElementById("outName");
-
-    // { id: string, file: File, selected: boolean }
-    let items = [];
-    let dragId = null;
-
-    function setStatus(msg) { statusEl.textContent = msg; }
-
-    function formatBytes(bytes) {
-      const units = ["B", "KB", "MB", "GB"];
-      let v = bytes, i = 0;
-      while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-      return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
-    }
-
-    function uid() {
-      return Math.random().toString(36).slice(2) + Date.now().toString(36);
-    }
-
-    function onlyTxt(files) {
-      return files.filter(f => {
-        const nameOk = f.name.toLowerCase().endsWith(".txt");
-        const typeOk = (f.type === "text/plain" || f.type === "" || f.type === "text/plain;charset=utf-8");
-        return nameOk || typeOk;
+      // 버튼/엔터키 연결
+      window.addEventListener("DOMContentLoaded", () => {
+        const btn = document.getElementById("pwBtn");
+        const inp = document.getElementById("pwInput");
+        if (btn) btn.addEventListener("click", unlock);
+        if (inp) inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") unlock();
+        });
       });
-    }
 
-    function renderList() {
-      fileListEl.innerHTML = "";
+      const fileInput = document.getElementById("files");
+      const fileListEl = document.getElementById("fileList");
+      const previewEl = document.getElementById("preview");
+      const statusEl = document.getElementById("status");
 
-      if (items.length === 0) {
-        fileListEl.innerHTML = `<li style="justify-content:flex-start;color:#666;grid-template-columns:1fr;">파일을 추가</li>`;
-        return;
+      const previewBtn = document.getElementById("previewBtn");
+      const mergeBtn = document.getElementById("mergeBtn");
+      const addBtn = document.getElementById("addBtn");
+
+      const selectAllBtn = document.getElementById("selectAllBtn");
+      const clearSelBtn = document.getElementById("clearSelBtn");
+      const deleteBtn = document.getElementById("deleteBtn");
+
+      const dropzone = document.getElementById("dropzone");
+      const outNameEl = document.getElementById("outName");
+
+      // ✅ 새 옵션 체크박스
+      const prefixTitleChk = document.getElementById("prefixTitleChk");
+
+      // { id: string, file: File, selected: boolean }
+      let items = [];
+      let dragId = null;
+
+      function setStatus(msg) { statusEl.textContent = msg; }
+
+      function formatBytes(bytes) {
+        const units = ["B", "KB", "MB", "GB"];
+        let v = bytes, i = 0;
+        while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+        return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
       }
 
-      for (const it of items) {
-        const li = document.createElement("li");
-        li.draggable = true;
-        li.dataset.id = it.id;
-
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = !!it.selected;
-        cb.addEventListener("change", () => {
-          it.selected = cb.checked;
-        });
-
-        const name = document.createElement("div");
-        name.className = "name";
-        name.textContent = it.file.name;
-
-        const meta = document.createElement("div");
-        meta.className = "meta";
-        meta.textContent = formatBytes(it.file.size);
-
-        li.appendChild(cb);
-        li.appendChild(name);
-        li.appendChild(meta);
-
-        // Drag reorder
-        li.addEventListener("dragstart", (e) => {
-          dragId = it.id;
-          li.classList.add("dragging");
-          e.dataTransfer.effectAllowed = "move";
-        });
-
-        li.addEventListener("dragend", () => {
-          dragId = null;
-          li.classList.remove("dragging");
-          [...fileListEl.querySelectorAll("li")].forEach(x => x.classList.remove("drop-target"));
-        });
-
-        li.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          li.classList.add("drop-target");
-          e.dataTransfer.dropEffect = "move";
-        });
-
-        li.addEventListener("dragleave", () => li.classList.remove("drop-target"));
-
-        li.addEventListener("drop", (e) => {
-          e.preventDefault();
-          li.classList.remove("drop-target");
-          if (!dragId) return;
-
-          const fromIndex = items.findIndex(x => x.id === dragId);
-          const toIndex = items.findIndex(x => x.id === it.id);
-          if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return;
-
-          const [moved] = items.splice(fromIndex, 1);
-          items.splice(toIndex, 0, moved);
-
-          renderList();
-          setStatus("순서를 변경했어. 필요하면 '미리보기 갱신'을 눌러 확인해줘.");
-        });
-
-        fileListEl.appendChild(li);
-      }
-    }
-
-    function readFileAsText(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result ?? "");
-        reader.onerror = () => reject(reader.error);
-        reader.readAsText(file);
-      });
-    }
-
-    async function buildMergedText() {
-      const parts = [];
-      for (let i = 0; i < items.length; i++) {
-        const text = await readFileAsText(items[i].file);
-        if (i > 0) parts.push("\n\n"); // ✅ 줄바꿈 두 개 유지
-        parts.push(text);
-      }
-      return parts.join("");
-    }
-
-    function sanitizeFileName(name) {
-      const cleaned = (name ?? "").trim().replace(/[\\/:*?"<>|]+/g, "_");
-      if (!cleaned) return "merged.txt";
-      return cleaned.toLowerCase().endsWith(".txt") ? cleaned : cleaned + ".txt";
-    }
-
-    function downloadText(filename, text) {
-      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    }
-
-    async function refreshPreview() {
-      if (items.length === 0) {
-        previewEl.textContent = "(아직 없음)";
-        setStatus("파일을 먼저 추가해줘.");
-        return;
+      function uid() {
+        return Math.random().toString(36).slice(2) + Date.now().toString(36);
       }
 
-      setStatus(`미리보기 만드는 중... (${items.length}개 파일)`);
-      try {
-        const totalBytes = items.reduce((sum, it) => sum + it.file.size, 0);
-        if (totalBytes > 8 * 1024 * 1024) {
-          setStatus("경고: 파일이 커서 미리보기가 느릴 수 있어. 그래도 진행할게.");
+      function onlyTxt(files) {
+        return files.filter(f => {
+          const nameOk = f.name.toLowerCase().endsWith(".txt");
+          const typeOk = (f.type === "text/plain" || f.type === "" || f.type === "text/plain;charset=utf-8");
+          return nameOk || typeOk;
+        });
+      }
+
+      function renderList() {
+        fileListEl.innerHTML = "";
+
+        if (items.length === 0) {
+          fileListEl.innerHTML = `<li style="justify-content:flex-start;color:#666;grid-template-columns:1fr;">파일을 추가</li>`;
+          return;
         }
 
-        const merged = await buildMergedText();
-        previewEl.textContent = merged.length ? merged : "(내용 없음)";
-        setStatus("미리보기 갱신 완료.");
-      } catch (err) {
-        console.error(err);
-        setStatus("미리보기 중 에러 발생. (콘솔 확인)");
-      }
-    }
+        for (const it of items) {
+          const li = document.createElement("li");
+          li.draggable = true;
+          li.dataset.id = it.id;
 
-    // ✅ 자동 정렬 없이 '추가된 순서'대로 넣기
-    function addFiles(newFiles) {
-      const filtered = onlyTxt(Array.from(newFiles));
-      if (filtered.length === 0) {
-        setStatus("추가할 .txt 파일이 없었어.");
-        return;
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = !!it.selected;
+          cb.addEventListener("change", () => {
+            it.selected = cb.checked;
+          });
+
+          const name = document.createElement("div");
+          name.className = "name";
+          name.textContent = it.file.name;
+
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = formatBytes(it.file.size);
+
+          li.appendChild(cb);
+          li.appendChild(name);
+          li.appendChild(meta);
+
+          // Drag reorder
+          li.addEventListener("dragstart", (e) => {
+            dragId = it.id;
+            li.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+          });
+
+          li.addEventListener("dragend", () => {
+            dragId = null;
+            li.classList.remove("dragging");
+            [...fileListEl.querySelectorAll("li")].forEach(x => x.classList.remove("drop-target"));
+          });
+
+          li.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            li.classList.add("drop-target");
+            e.dataTransfer.dropEffect = "move";
+          });
+
+          li.addEventListener("dragleave", () => li.classList.remove("drop-target"));
+
+          li.addEventListener("drop", (e) => {
+            e.preventDefault();
+            li.classList.remove("drop-target");
+            if (!dragId) return;
+
+            const fromIndex = items.findIndex(x => x.id === dragId);
+            const toIndex = items.findIndex(x => x.id === it.id);
+            if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return;
+
+            const [moved] = items.splice(fromIndex, 1);
+            items.splice(toIndex, 0, moved);
+
+            renderList();
+            setStatus("순서를 변경했어. 필요하면 '미리보기 갱신'을 눌러 확인해줘.");
+          });
+
+          fileListEl.appendChild(li);
+        }
       }
 
-      // 여기서 정렬 안 함! 그대로 push
-      items.push(...filtered.map(f => ({ id: uid(), file: f, selected: false })));
+      function readFileAsText(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result ?? "");
+          reader.onerror = () => reject(reader.error);
+          reader.readAsText(file);
+        });
+      }
+
+      // ✅ 옵션(파일명 붙이기)에 따라 합친 텍스트 생성
+      async function buildMergedText() {
+        const parts = [];
+        const addTitle = !!prefixTitleChk?.checked;
+
+        for (let i = 0; i < items.length; i++) {
+          const file = items[i].file;
+          const text = await readFileAsText(file);
+
+          if (i > 0) parts.push("\n\n"); // ✅ 파일 사이 줄바꿈 두 개 유지
+
+          if (addTitle) {
+            // 원하는 포맷으로 바꾸고 싶으면 여기만 수정
+            parts.push(`[${file.name}]\n`);
+          }
+
+          parts.push(text);
+        }
+        return parts.join("");
+      }
+
+      function sanitizeFileName(name) {
+        const cleaned = (name ?? "").trim().replace(/[\\/:*?"<>|]+/g, "_");
+        if (!cleaned) return "merged.txt";
+        return cleaned.toLowerCase().endsWith(".txt") ? cleaned : cleaned + ".txt";
+      }
+
+      function downloadText(filename, text) {
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      async function refreshPreview() {
+        if (items.length === 0) {
+          previewEl.textContent = "(아직 없음)";
+          setStatus("파일을 먼저 추가해줘.");
+          return;
+        }
+
+        setStatus(`미리보기 만드는 중... (${items.length}개 파일)`);
+        try {
+          const totalBytes = items.reduce((sum, it) => sum + it.file.size, 0);
+          if (totalBytes > 8 * 1024 * 1024) {
+            setStatus("경고: 파일이 커서 미리보기가 느릴 수 있어. 그래도 진행할게.");
+          }
+
+          const merged = await buildMergedText();
+          previewEl.textContent = merged.length ? merged : "(내용 없음)";
+          setStatus("미리보기 갱신 완료.");
+        } catch (err) {
+          console.error(err);
+          setStatus("미리보기 중 에러 발생. (콘솔 확인)");
+        }
+      }
+
+      // ✅ 자동 정렬 없이 '추가된 순서'대로 넣기
+      function addFiles(newFiles) {
+        const filtered = onlyTxt(Array.from(newFiles));
+        if (filtered.length === 0) {
+          setStatus("추가할 .txt 파일이 없었어.");
+          return;
+        }
+
+        // 여기서 정렬 안 함! 그대로 push
+        items.push(...filtered.map(f => ({ id: uid(), file: f, selected: false })));
+
+        renderList();
+        setStatus(`파일 ${filtered.length}개를 추가했어. (총 ${items.length}개)`);
+        previewEl.textContent = "(아직 없음)";
+      }
+
+      addBtn.addEventListener("click", () => {
+        if (!fileInput.files || fileInput.files.length === 0) {
+          setStatus("추가할 파일을 먼저 선택해줘.");
+          return;
+        }
+        addFiles(fileInput.files);
+        fileInput.value = ""; // 같은 파일 재선택 가능하게 비우기
+      });
+
+      // 드래그&드롭 추가
+      dropzone.addEventListener("dragenter", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("active");
+      });
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("active");
+      });
+      dropzone.addEventListener("dragleave", () => {
+        dropzone.classList.remove("active");
+      });
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("active");
+        if (!e.dataTransfer) return;
+        addFiles(e.dataTransfer.files);
+      });
+
+      // 선택/삭제 버튼들
+      selectAllBtn.addEventListener("click", () => {
+        items.forEach(it => it.selected = true);
+        renderList();
+        setStatus("전체 선택했어.");
+      });
+
+      clearSelBtn.addEventListener("click", () => {
+        items.forEach(it => it.selected = false);
+        renderList();
+        setStatus("선택을 해제했어.");
+      });
+
+      deleteBtn.addEventListener("click", () => {
+        const before = items.length;
+        items = items.filter(it => !it.selected);
+        const removed = before - items.length;
+
+        renderList();
+        previewEl.textContent = "(아직 없음)";
+        setStatus(removed > 0 ? `선택한 파일 ${removed}개를 삭제했어.` : "삭제할 파일이 선택되지 않았어.");
+      });
+
+      previewBtn.addEventListener("click", refreshPreview);
+
+      mergeBtn.addEventListener("click", async () => {
+        if (items.length === 0) {
+          setStatus("파일을 먼저 추가해줘!");
+          return;
+        }
+
+        const outName = sanitizeFileName(outNameEl.value);
+
+        setStatus("합치는 중...");
+        try {
+          const merged = await buildMergedText();
+          downloadText(outName, merged);
+          setStatus(`완료! ${outName}를 다운로드했어.`);
+        } catch (err) {
+          console.error(err);
+          setStatus("합치기 중 에러 발생. (콘솔 확인)");
+        }
+      });
+
+      // (선택) 체크박스를 바꾸면 미리보기도 바로 갱신하고 싶으면 아래 주석 해제
+      // prefixTitleChk.addEventListener("change", () => {
+      //   if (items.length > 0) refreshPreview();
+      // });
 
       renderList();
-      setStatus(`파일 ${filtered.length}개를 추가했어. (총 ${items.length}개)`);
-      previewEl.textContent = "(아직 없음)";
-    }
-
-    addBtn.addEventListener("click", () => {
-      if (!fileInput.files || fileInput.files.length === 0) {
-        setStatus("추가할 파일을 먼저 선택해줘.");
-        return;
-      }
-      addFiles(fileInput.files);
-      fileInput.value = ""; // 같은 파일 재선택 가능하게 비우기
-    });
-
-    // 드래그&드롭 추가
-    dropzone.addEventListener("dragenter", (e) => {
-      e.preventDefault();
-      dropzone.classList.add("active");
-    });
-    dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropzone.classList.add("active");
-    });
-    dropzone.addEventListener("dragleave", () => {
-      dropzone.classList.remove("active");
-    });
-    dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("active");
-      if (!e.dataTransfer) return;
-      addFiles(e.dataTransfer.files);
-    });
-
-    // 선택/삭제 버튼들
-    selectAllBtn.addEventListener("click", () => {
-      items.forEach(it => it.selected = true);
-      renderList();
-      setStatus("전체 선택했어.");
-    });
-
-    clearSelBtn.addEventListener("click", () => {
-      items.forEach(it => it.selected = false);
-      renderList();
-      setStatus("선택을 해제했어.");
-    });
-
-    deleteBtn.addEventListener("click", () => {
-      const before = items.length;
-      items = items.filter(it => !it.selected);
-      const removed = before - items.length;
-
-      renderList();
-      previewEl.textContent = "(아직 없음)";
-      setStatus(removed > 0 ? `선택한 파일 ${removed}개를 삭제했어.` : "삭제할 파일이 선택되지 않았어.");
-    });
-
-    previewBtn.addEventListener("click", refreshPreview);
-
-    mergeBtn.addEventListener("click", async () => {
-      if (items.length === 0) {
-        setStatus("파일을 먼저 추가해줘!");
-        return;
-      }
-
-      const outName = sanitizeFileName(outNameEl.value);
-
-      setStatus("합치는 중...");
-      try {
-        const merged = await buildMergedText();
-        downloadText(outName, merged);
-        setStatus(`완료! ${outName}를 다운로드했어.`);
-      } catch (err) {
-        console.error(err);
-        setStatus("합치기 중 에러 발생. (콘솔 확인)");
-      }
-    });
-
-    renderList();
-  </script>
+    </script>
 
   </div>
 </body>
